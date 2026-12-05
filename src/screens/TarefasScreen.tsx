@@ -5,6 +5,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -18,12 +19,28 @@ import { useDados } from '../store';
 import { useTema } from '../theme';
 import { Tarefa } from '../types';
 
-type Filtro = 'todas' | 'urgentes' | 'pendentes';
+type Filtro = 'todas' | 'urgentes' | 'pendentes' | 'concluidas';
 const FILTROS: { id: Filtro; rotulo: string }[] = [
   { id: 'todas', rotulo: 'Todas' },
   { id: 'urgentes', rotulo: '🔥 Urgentes' },
   { id: 'pendentes', rotulo: 'Pendentes' },
+  { id: 'concluidas', rotulo: '✅ Concluídas' },
 ];
+
+// Regra de cada filtro
+const PASSA_NO_FILTRO: Record<Filtro, (t: Tarefa) => boolean> = {
+  todas: () => true,
+  urgentes: (t) => t.importante,
+  pendentes: (t) => !t.feita,
+  concluidas: (t) => t.feita,
+};
+
+// Mensagem quando o filtro não tem nenhuma tarefa
+const VAZIO: Record<Exclude<Filtro, 'todas'>, { emoji: string; titulo: string; texto: string }> = {
+  urgentes: { emoji: '😌', titulo: 'Nada urgente por aqui', texto: 'Toque 2x numa tarefa para marcar como urgente.' },
+  pendentes: { emoji: '🎉', titulo: 'Tudo em dia!', texto: 'Nenhuma tarefa pendente neste tópico.' },
+  concluidas: { emoji: '☑️', titulo: 'Nada concluído ainda', texto: 'Toque na bolinha de uma tarefa para marcá-la como feita.' },
+};
 
 // "Hoje", "Ontem" ou a data, igual aos separadores do WhatsApp
 function rotuloDia(ms: number) {
@@ -65,9 +82,11 @@ export function TarefasScreen({ categoriaId, onVoltar }: Props) {
     .filter((t) => t.categoriaId === categoriaId)
     .sort((a, b) => a.criadaEm - b.criadaEm);
 
-  const visiveis = daCategoria.filter((t) =>
-    filtro === 'urgentes' ? t.importante : filtro === 'pendentes' ? !t.feita : true,
-  );
+  const visiveis = daCategoria.filter(PASSA_NO_FILTRO[filtro]);
+  const vazio =
+    filtro === 'todas'
+      ? { emoji: categoria.emoji, titulo: 'Nenhuma tarefa ainda', texto: 'Escreva lá embaixo, como se fosse uma mensagem.' }
+      : VAZIO[filtro];
 
   const pendentes = daCategoria.filter((t) => !t.feita).length;
   const urgentes = daCategoria.filter((t) => t.importante && !t.feita).length;
@@ -80,7 +99,8 @@ export function TarefasScreen({ categoriaId, onVoltar }: Props) {
       setEditandoId(null);
     } else {
       adicionarTarefa(categoriaId, valor);
-      setFiltro((f) => (f === 'urgentes' ? 'todas' : f));
+      // tarefa nova não é urgente nem concluída: volta para "Todas" para ela aparecer
+      setFiltro((f) => (f === 'urgentes' || f === 'concluidas' ? 'todas' : f));
     }
     setTexto('');
     input.current?.focus();
@@ -110,7 +130,12 @@ export function TarefasScreen({ categoriaId, onVoltar }: Props) {
             subtitulo={`${pendentes} pendente${pendentes === 1 ? '' : 's'} · ${urgentes} urgente${urgentes === 1 ? '' : 's'}`}
             esquerda={<BotaoRedondo icone="arrow-back" onPress={onVoltar} rotulo="Voltar" />}
           />
-          <View style={styles.filtros}>
+          {/* Rolagem lateral: no celular os 4 filtros não cabem numa linha */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filtros}
+          >
             {FILTROS.map((f) => {
               const ativo = f.id === filtro;
               return (
@@ -123,7 +148,7 @@ export function TarefasScreen({ categoriaId, onVoltar }: Props) {
                 </Pressable>
               );
             })}
-          </View>
+          </ScrollView>
         </View>
       </View>
 
@@ -145,15 +170,9 @@ export function TarefasScreen({ categoriaId, onVoltar }: Props) {
         }
         ListEmptyComponent={
           <View style={styles.vazio}>
-            <Text style={{ fontSize: 48 }}>{filtro === 'urgentes' ? '😌' : categoria.emoji}</Text>
-            <Text style={[styles.vazioTitulo, { color: c.texto }]}>
-              {filtro === 'urgentes' ? 'Nada urgente por aqui' : 'Nenhuma tarefa ainda'}
-            </Text>
-            <Text style={[styles.vazioTexto, { color: c.textoSuave }]}>
-              {filtro === 'urgentes'
-                ? 'Toque 2x numa tarefa para marcar como urgente.'
-                : 'Escreva lá embaixo, como se fosse uma mensagem.'}
-            </Text>
+            <Text style={{ fontSize: 48 }}>{vazio.emoji}</Text>
+            <Text style={[styles.vazioTitulo, { color: c.texto }]}>{vazio.titulo}</Text>
+            <Text style={[styles.vazioTexto, { color: c.textoSuave }]}>{vazio.texto}</Text>
           </View>
         }
         renderItem={({ item, index }) => {
