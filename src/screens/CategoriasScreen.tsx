@@ -22,13 +22,22 @@ export function CategoriasScreen({ onAbrir }: { onAbrir: (id: string) => void })
   const [editando, setEditando] = useState<Categoria | null>(null);
   const [menu, setMenu] = useState<Categoria | null>(null);
 
-  // Grade responsiva: 2 colunas no celular, mais no computador
-  const larguraUtil = Math.min(width, 1000) - PADDING * 2;
+  // Largura real da área da grade (medida na tela); antes da medição usa a da janela
+  const [larguraTela, setLarguraTela] = useState(0);
+
+  // Grade responsiva: 2 colunas no celular, mais no computador.
+  // Math.floor + 1px de folga evitam que arredondamentos joguem o 2º card para a linha de baixo.
+  const larguraUtil = Math.min(larguraTela || width, 1000) - PADDING * 2;
   const colunas = larguraUtil > 760 ? 4 : larguraUtil > 520 ? 3 : 2;
-  const larguraCard = (larguraUtil - ESPACO * (colunas - 1)) / colunas;
+  const larguraCard = Math.floor((larguraUtil - ESPACO * (colunas - 1)) / colunas) - 1;
 
   const pendentesTotal = tarefas.filter((t) => !t.feita).length;
   const urgentesTotal = tarefas.filter((t) => !t.feita && t.importante).length;
+
+  const novoTopico = () => {
+    setEditando(null);
+    setModalAberto(true);
+  };
 
   return (
     <View style={{ flex: 1 }}>
@@ -37,9 +46,30 @@ export function CategoriasScreen({ onAbrir }: { onAbrir: (id: string) => void })
           titulo="Minhas listas"
           subtitulo={`${pendentesTotal} pendente${pendentesTotal === 1 ? '' : 's'} · ${urgentesTotal} urgente${urgentesTotal === 1 ? '' : 's'}`}
         />
+
+        {/* Botão fixo no topo (fora da rolagem) para criar tópico */}
+        <Pressable
+          onPress={novoTopico}
+          accessibilityLabel="Novo tópico"
+          style={({ pressed }) => [
+            styles.botaoNovo,
+            { backgroundColor: c.primaria, boxShadow: c.sombra, opacity: pressed ? 0.85 : 1 },
+          ]}
+        >
+          <Ionicons name="add" size={22} color={c.primariaTexto} />
+          <Text style={[styles.botaoNovoTexto, { color: c.primariaTexto }]}>Novo tópico</Text>
+        </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={[styles.centro, styles.grade, { paddingBottom: insets.bottom + 24 }]}>
+      <ScrollView
+        onLayout={(e) => setLarguraTela(e.nativeEvent.layout.width)}
+        contentContainerStyle={[styles.centro, styles.grade, { paddingBottom: insets.bottom + 24 }]}
+      >
+        {categorias.length === 0 && (
+          <Text style={[styles.vazio, { color: c.textoSuave }]}>
+            Nenhum tópico ainda. Toque em "Novo tópico" para começar.
+          </Text>
+        )}
         {categorias.map((cat) => {
           const daCat = tarefas.filter((t) => t.categoriaId === cat.id);
           const feitas = daCat.filter((t) => t.feita).length;
@@ -92,24 +122,6 @@ export function CategoriasScreen({ onAbrir }: { onAbrir: (id: string) => void })
             </Pressable>
           );
         })}
-
-        {/* Card para criar novo tópico */}
-        <Pressable
-          onPress={() => {
-            setEditando(null);
-            setModalAberto(true);
-          }}
-          style={({ pressed }) => [
-            styles.card,
-            styles.cardNovo,
-            { width: larguraCard, borderColor: c.borda, opacity: pressed ? 0.6 : 1 },
-          ]}
-        >
-          <View style={[styles.emoji, { backgroundColor: c.primaria + '22' }]}>
-            <Ionicons name="add" size={28} color={c.primaria} />
-          </View>
-          <Text style={[styles.nome, { color: c.textoSuave, textAlign: 'center' }]}>Novo tópico</Text>
-        </Pressable>
       </ScrollView>
 
       <CategoriaModal
@@ -150,7 +162,18 @@ const styles = StyleSheet.create({
   grade: { flexDirection: 'row', flexWrap: 'wrap', gap: ESPACO, paddingHorizontal: PADDING, paddingTop: 8 },
   card: { borderRadius: 26, padding: 16, minHeight: 170 },
   cardTopo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14 },
-  cardNovo: { borderWidth: 2, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  botaoNovo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginHorizontal: PADDING,
+    marginBottom: 8,
+    paddingVertical: 14,
+    borderRadius: 20,
+  },
+  botaoNovoTexto: { fontSize: 16, fontWeight: '700' },
+  vazio: { width: '100%', textAlign: 'center', fontSize: 15, marginTop: 40 },
   emoji: { width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   nome: { fontSize: 17, fontWeight: '700' },
   info: { fontSize: 13, marginTop: 2 },
