@@ -68,7 +68,7 @@ export function TarefaItem({ tarefa, onDuploToque, onAlternarFeita, onSegurar }:
       >
         {urgente && (
           <Text style={[styles.selo, { color: c.urgente }]} selectable={false}>
-            🔥 URGENTE
+             URGENTE
           </Text>
         )}
         <View style={styles.conteudo}>

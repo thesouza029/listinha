@@ -14,7 +14,7 @@ const INICIAL: Dados = {
     { id: 'domestica', nome: 'Doméstica', emoji: '🏠', cor: '#F59E0B' },
   ],
   tarefas: [
-    { id: 't1', categoriaId: 'escolar', texto: 'Toque 2x em mim para marcar como urgente 🔥', importante: false, feita: false, criadaEm: agora },
+    { id: 't1', categoriaId: 'escolar', texto: 'Toque 2x em mim para marcar como urgente ', importante: false, feita: false, criadaEm: agora },
     { id: 't2', categoriaId: 'escolar', texto: 'Segure uma tarefa para editar ou excluir', importante: false, feita: false, criadaEm: agora + 1 },
     { id: 't3', categoriaId: 'domestica', texto: 'Lavar a louça', importante: false, feita: false, criadaEm: agora },
   ],

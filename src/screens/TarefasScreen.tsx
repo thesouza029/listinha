@@ -22,9 +22,9 @@ import { Tarefa } from '../types';
 type Filtro = 'todas' | 'urgentes' | 'pendentes' | 'concluidas';
 const FILTROS: { id: Filtro; rotulo: string }[] = [
   { id: 'todas', rotulo: 'Todas' },
-  { id: 'urgentes', rotulo: '🔥 Urgentes' },
+  { id: 'urgentes', rotulo: 'Urgentes' },
   { id: 'pendentes', rotulo: 'Pendentes' },
-  { id: 'concluidas', rotulo: '✅ Concluídas' },
+  { id: 'concluidas', rotulo: 'Concluídas' },
 ];
 
 // Regra de cada filtro
