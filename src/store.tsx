@@ -27,6 +27,7 @@ type DataCtx = Dados & {
   adicionarCategoria: (dados: Omit<Categoria, 'id'>) => void;
   editarCategoria: (id: string, dados: Omit<Categoria, 'id'>) => void;
   excluirCategoria: (id: string) => void;
+  reordenarCategorias: (ids: string[]) => void;
   adicionarTarefa: (categoriaId: string, texto: string) => void;
   editarTarefa: (id: string, texto: string) => void;
   excluirTarefa: (id: string) => void;
@@ -70,6 +71,19 @@ export function DataProvider({ children }: { children: ReactNode }) {
         categorias: d.categorias.filter((c) => c.id !== id),
         tarefas: d.tarefas.filter((t) => t.categoriaId !== id),
       })),
+    reordenarCategorias: (ids) =>
+      setDados((d) => {
+        const porId = new Map(d.categorias.map((categoria) => [categoria.id, categoria]));
+        const idsOrdenados = new Set(ids);
+        const categoriasOrdenadas = ids
+          .map((id) => porId.get(id))
+          .filter((categoria): categoria is Categoria => categoria !== undefined);
+
+        return {
+          ...d,
+          categorias: [...categoriasOrdenadas, ...d.categorias.filter((categoria) => !idsOrdenados.has(categoria.id))],
+        };
+      }),
     adicionarTarefa: (categoriaId, texto) =>
       setDados((d) => ({
         ...d,
